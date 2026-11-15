@@ -1,0 +1,15 @@
+export 'dashboard_page.dart';
+export 'tahap1_page.dart';
+export 'tahap2_page.dart';
+export 'tahap3_page.dart';
+export 'tahap4_page.dart';
+export 'tahap5_page.dart';
+export 'tahap6_page.dart';
+export 'tahap7_page.dart';
+export 'tahap8_page.dart';
+export 'tahap9_page.dart';
+export 'tahap10_page.dart';
+export 'tahap11_page.dart';
+export 'tahap12_page.dart';
+export 'tahap13_page.dart';
+export 'tahap14_page.dart';
