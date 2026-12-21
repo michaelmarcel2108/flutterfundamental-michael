@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/course_provider.dart';
 import '../widgets/app_drawer.dart';
 import 'courses_screen.dart';
+import 'course_form_page.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
 import 'state_lab_screen.dart';
@@ -50,17 +51,35 @@ class _CourseExplorerV2ShellState extends State<CourseExplorerV2Shell> {
         return Scaffold(
           drawer: const AppDrawer(currentTahap: 60),
           appBar: AppBar(
-            title: const Text('Course Explorer v2'),
+            titleSpacing: 8,
+            title: const Text(
+              'Course Data Manager',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 18),
+            ),
             backgroundColor: Colors.indigo.shade800,
             foregroundColor: Colors.white,
             actions: [
               IconButton(
+                tooltip: 'Tambah Course',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add_circle_outline_rounded),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CourseFormPage()),
+                  );
+                },
+              ),
+              IconButton(
                 tooltip: 'State & Architecture Lab',
+                visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.science_outlined),
                 onPressed: _openStateLab,
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.only(right: 10, left: 2),
                 child: Center(
                   child: Consumer<CourseProvider>(
                     builder: (_, provider, _) => Container(

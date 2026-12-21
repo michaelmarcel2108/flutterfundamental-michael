@@ -3,11 +3,12 @@ import 'package:provider/provider.dart';
 import '../models/course.dart';
 import '../providers/course_provider.dart';
 import '../widgets/identity_banner.dart';
+import 'course_form_page.dart';
 
-/// Tahap 13 & 14: Halaman Detail Course Explorer v2
-/// - Menerima object Course melalui constructor.
-/// - Membaca & mengubah status favorit langsung dari CourseProvider
-///   (single source of truth) sehingga sinkron dengan Home, Courses, dan Favorites.
+/// Tahap 7, 8, 14 & 15: Halaman Detail Course Data Manager.
+/// - Menerima `Course` via constructor dan menyinkronkan data terbaru dari Provider.
+/// - Mendukung toggle Favorite (shared state), Edit (PUT/UPDATE), dan Delete (DELETE)
+///   dengan AlertDialog konfirmasi + pemeriksaan `context.mounted`.
 class CourseDetailScreen extends StatelessWidget {
   final Course course;
 
@@ -16,41 +17,107 @@ class CourseDetailScreen extends StatelessWidget {
     required this.course,
   });
 
+  Future<void> _confirmAndDelete(BuildContext context, Course current) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        icon: Icon(Icons.delete_forever_rounded, color: Colors.red.shade700, size: 36),
+        title: const Text('Hapus Course?'),
+        content: Text(
+          'Course "${current.code} - ${current.title}" akan dihapus secara permanen. '
+          'Jika ada di Favorites, juga akan dibersihkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !context.mounted) return;
+
+    try {
+      await context.read<CourseProvider>().deleteCourse(current);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Course ${current.code} berhasil dihapus.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final statusColor = _statusColorFor(course.status);
+    final provider = context.watch<CourseProvider>();
+    // Ambil versi terbaru dari provider bila sudah di-update lewat Edit
+    final current = provider.courses.firstWhere(
+      (c) => c.code == course.code,
+      orElse: () => course,
+    );
+    final isFav = provider.isFavorite(current.code);
+    final statusColor = _statusColorFor(current.status);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Detail: ${course.code}'),
+        title: Text('Detail: ${current.code}'),
         backgroundColor: Colors.indigo.shade800,
         foregroundColor: Colors.white,
         actions: [
-          // Consumer membatasi rebuild hanya pada ikon favorit di AppBar (Tahap 7)
-          Consumer<CourseProvider>(
-            builder: (context, provider, _) {
-              final isFav = provider.isFavorite(course.code);
-              return IconButton(
-                tooltip: isFav ? 'Hapus dari favorit' : 'Tambahkan ke favorit',
-                icon: Icon(
-                  isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  color: isFav ? Colors.redAccent : Colors.white,
-                ),
-                // read() digunakan pada event handler (tidak memicu listen)
-                onPressed: () {
-                  context.read<CourseProvider>().toggleFavorite(course.code);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        isFav
-                            ? '${course.title} dihapus dari favorit.'
-                            : '${course.title} ditambahkan ke favorit.',
+          IconButton(
+            tooltip: 'Edit Course',
+            icon: const Icon(Icons.edit_rounded),
+            onPressed: provider.isSaving
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CourseFormPage(initialCourse: current),
                       ),
-                      behavior: SnackBarBehavior.floating,
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
+                    );
+                  },
+          ),
+          IconButton(
+            tooltip: isFav ? 'Hapus dari favorit' : 'Tambahkan ke favorit',
+            icon: Icon(
+              isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: isFav ? Colors.redAccent : Colors.white,
+            ),
+            onPressed: () {
+              context.read<CourseProvider>().toggleFavorite(current.code);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isFav
+                        ? '${current.title} dihapus dari favorit.'
+                        : '${current.title} ditambahkan ke favorit.',
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 2),
+                ),
               );
             },
           ),
@@ -62,8 +129,8 @@ class CourseDetailScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const IdentityBanner(
-              title: 'Course Explorer v2 • Detail Kursus',
-              subtitle: 'State dikelola via CourseProvider',
+              title: 'Course Data Manager • Detail Kursus',
+              subtitle: 'CRUD & Favorites sinkron via CourseProvider',
               primaryColor: Color(0xFF1E293B),
             ),
             const SizedBox(height: 16),
@@ -94,7 +161,7 @@ class CourseDetailScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            course.code,
+                            current.code,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: statusColor,
@@ -103,7 +170,7 @@ class CourseDetailScreen extends StatelessWidget {
                         ),
                         Chip(
                           label: Text(
-                            '${course.status} • ${course.statusLabel}',
+                            '${current.status} • ${current.statusLabel}',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -114,11 +181,19 @@ class CourseDetailScreen extends StatelessWidget {
                           side: BorderSide.none,
                           visualDensity: VisualDensity.compact,
                         ),
+                        if (current.id != null)
+                          Chip(
+                            label: Text(
+                              'ID: ${current.id}',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      course.title,
+                      current.title,
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -127,7 +202,7 @@ class CourseDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Beban Studi: ${course.credits} SKS • TRPL Undiksha',
+                      'Beban Studi: ${current.credits} SKS • TRPL Undiksha',
                       style: TextStyle(
                         fontSize: 13.5,
                         color: Colors.grey.shade600,
@@ -143,8 +218,8 @@ class CourseDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'JSON Asset -> CourseService -> CourseRepository -> '
-                      'CourseProvider -> CourseDetailScreen (Consumer & read()).',
+                      'DataSource -> CourseRepository -> CourseProvider -> '
+                      'CourseDetailScreen (Consumer & read()).',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: Colors.grey.shade700,
@@ -156,30 +231,61 @@ class CourseDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Consumer<CourseProvider>(
-              builder: (context, provider, _) {
-                final isFav = provider.isFavorite(course.code);
-                return ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isFav ? Colors.red.shade700 : Colors.indigo.shade800,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo.shade800,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
+                    onPressed: provider.isSaving
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    CourseFormPage(initialCourse: current),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.edit_rounded, size: 18),
+                    label: const Text('Edit Course'),
                   ),
-                  icon: Icon(
-                    isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red.shade700,
+                      side: BorderSide(color: Colors.red.shade300),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                    onPressed: (provider.isSaving || current.id == null)
+                        ? null
+                        : () => _confirmAndDelete(context, current),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text('Hapus'),
                   ),
-                  label: Text(
-                    isFav ? 'Hapus dari Favorit' : 'Tambahkan ke Favorit',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  onPressed: () =>
-                      context.read<CourseProvider>().toggleFavorite(course.code),
-                );
-              },
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 13),
+              ),
+              icon: Icon(
+                isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                color: isFav ? Colors.redAccent : Colors.indigo,
+              ),
+              label: Text(
+                isFav ? 'Hapus dari Favorit' : 'Tambahkan ke Favorit',
+              ),
+              onPressed: () =>
+                  context.read<CourseProvider>().toggleFavorite(current.code),
             ),
           ],
         ),

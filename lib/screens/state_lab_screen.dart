@@ -571,13 +571,11 @@ class _DebugStateTabState extends State<_DebugStateTab> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () {
-                      context
-                          .read<CourseProvider>()
-                          .loadCourses(simulateError: true);
+                      context.read<CourseProvider>().loadCourses();
                       Navigator.pop(context);
                     },
-                    icon: const Icon(Icons.error_outline),
-                    label: const Text('Picu Error & Lihat di Course Explorer'),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Muat Ulang Data di Course Manager'),
                   ),
                 ],
               ),
