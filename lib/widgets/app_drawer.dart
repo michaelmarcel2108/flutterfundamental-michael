@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../pages/pages.dart';
+import '../screens/course_explorer_v2_shell.dart';
+import '../screens/state_lab_screen.dart';
 
 // ============================================================================
 // APP DRAWER (NAVIGASI SELURUH TAHAP PRAKTIKUM)
@@ -366,6 +368,52 @@ class AppDrawer extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const Tahap16Page()),
                 );
               }
+            },
+          ),
+          const Divider(),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              'PERTEMUAN 6 • STATE & ARCHITECTURE',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: Colors.indigo,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          ListTile(
+            leading: Icon(
+              Icons.rocket_launch_rounded,
+              color: currentTahap == 60 ? Colors.indigo : Colors.grey,
+            ),
+            title: const Text('Course Explorer v2'),
+            subtitle: const Text('Provider, Repository, Service & Model'),
+            selected: currentTahap == 60,
+            selectedTileColor: Colors.indigo.withValues(alpha: 0.1),
+            onTap: () {
+              Navigator.pop(context);
+              if (currentTahap != 60) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CourseExplorerV2Shell(),
+                  ),
+                );
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.science_rounded, color: Colors.teal),
+            title: const Text('State & Architecture Lab'),
+            subtitle: const Text('Tahap 1–7 & Debugging State (Tahap 15)'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StateLabScreen()),
+              );
             },
           ),
         ],
