@@ -349,6 +349,25 @@ class AppDrawer extends StatelessWidget {
               }
             },
           ),
+          ListTile(
+            leading: Icon(
+              Icons.bug_report_rounded,
+              color: currentTahap == 16 ? Colors.indigo : Colors.grey,
+            ),
+            title: const Text('Tahap 16: Debugging Kasus A–D'),
+            subtitle: const Text('Overflow, Unbounded, Keyboard & Double Nav'),
+            selected: currentTahap == 16,
+            selectedTileColor: Colors.indigo.withValues(alpha: 0.1),
+            onTap: () {
+              Navigator.pop(context);
+              if (currentTahap != 16) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const Tahap16Page()),
+                );
+              }
+            },
+          ),
         ],
       ),
     );

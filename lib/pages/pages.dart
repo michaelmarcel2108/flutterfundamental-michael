@@ -14,4 +14,5 @@ export 'tahap12_page.dart';
 export 'tahap13_page.dart';
 export 'tahap14_page.dart';
 export 'tahap15_page.dart';
+export 'tahap16_page.dart';
 export 'course_detail_page.dart';
