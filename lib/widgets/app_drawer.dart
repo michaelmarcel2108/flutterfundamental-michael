@@ -330,6 +330,25 @@ class AppDrawer extends StatelessWidget {
               }
             },
           ),
+          ListTile(
+            leading: Icon(
+              Icons.stars_rounded,
+              color: currentTahap == 15 ? Colors.indigo : Colors.grey,
+            ),
+            title: const Text('Tahap 15: Mini Project Explorer'),
+            subtitle: const Text('Responsive Shell, Master-Detail & Integrasi'),
+            selected: currentTahap == 15,
+            selectedTileColor: Colors.indigo.withValues(alpha: 0.1),
+            onTap: () {
+              Navigator.pop(context);
+              if (currentTahap != 15) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const Tahap15Page()),
+                );
+              }
+            },
+          ),
         ],
       ),
     );

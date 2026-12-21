@@ -17,8 +17,8 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         colorSchemeSeed: Colors.indigo,
       ),
-      // Buka tahap praktikum terkini (Tahap 14)
-      home: const Tahap14Page(),
+      // Buka tahap praktikum terkini (Tahap 15 Mini Project)
+      home: const Tahap15Page(),
     );
   }
 }
