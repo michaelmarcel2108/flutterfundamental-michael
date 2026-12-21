@@ -1,27 +1,75 @@
-# Course Explorer v2 — Flutter UI & State Management
+# Course Data Manager — Pertemuan 6 & 7
 
 Proyek praktikum Pemrograman Mobile (TRPL Undiksha) oleh **Michael Marcel Hartono (`2455011003`)**.
 
-## Arsitektur & Arah Dependency (Pertemuan 6)
+Pengembangan dari **Course Explorer v2 (Pertemuan 6)** menjadi **Course Data Manager (Pertemuan 7)** dengan dukungan CRUD terstruktur, `http` REST API client, `supabase_flutter` database client, dan mode simulasi lokal tanpa credential.
+
+## Arsitektur & Arah Dependency
 
 ```text
-Screen / Widget → Provider → Repository → Service / Data Source → JSON Asset
+Screen / Widget -> CourseProvider -> CourseRepository -> CourseDataSource
+                                                           ├── CourseLocalService (default offline)
+                                                           ├── CourseApiService (HTTP REST)
+                                                           └── CourseSupabaseService (PostgreSQL Supabase)
 ```
 
-### Tanggung Jawab Setiap Folder (`lib/`)
+Pemilihan sumber data aktif dilakukan **hanya di `lib/main.dart`** melalui `--dart-define=DATA_SOURCE=...`.
+
+## Endpoint REST & Struktur JSON (Tahap 1)
+
+| Method | Endpoint | Status Code | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/courses` | `200 OK` | Membaca daftar seluruh course |
+| `POST` | `/courses` | `201 Created` | Membuat resource course baru |
+| `PUT` | `/courses/{id}` | `200 OK` | Memperbarui resource course berdasarkan `id` |
+| `DELETE` | `/courses/{id}` | `200` / `204` | Menghapus resource course berdasarkan `id` |
+
+Contoh JSON:
+```json
+{
+  "id": 1,
+  "code": "MOB01",
+  "title": "Git & GitHub",
+  "credits": 2,
+  "status": "done"
+}
+```
+
+## Schema Database Supabase (Tahap 11)
+
+SQL lengkap tersedia di [`supabase/schema.sql`](supabase/schema.sql) (tabel `public.courses` dengan kolom `id`, `code`, `title`, `credits`, `status`, `created_at`, `CHECK` constraint status, seed data awal, dan catatan RLS policy untuk lab).
+
+## Cara Menjalankan
+
+```bash
+# 1. Default offline / simulasi REST lokal (tanpa credential)
+flutter run
+
+# 2. Mode REST API
+flutter run --dart-define=DATA_SOURCE=api --dart-define=API_BASE_URL=https://example.com
+
+# 3. Mode Supabase (JANGAN gunakan service_role key!)
+flutter run --dart-define=DATA_SOURCE=supabase --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=eyJ...
+```
+
+## Tanggung Jawab Folder (`lib/`)
 
 | Folder | Tanggung Jawab |
 | :--- | :--- |
-| `lib/models/` | Model data type-safe (`Course`) lengkap dengan `Course.fromJson()`. |
-| `lib/services/` | Akses sumber data (`CourseService` membaca `assets/data/student_data.json` dan `jsonDecode`). Tidak mengimpor widget/UI. |
-| `lib/repositories/` | Abstraksi data (`CourseRepository`) antara Provider dan Service agar sumber data mudah diganti ke REST API/DB lokal. |
-| `lib/providers/` | State holder berbasis `ChangeNotifier` (`CourseProvider`) untuk state async (`initial`/`loading`/`success`/`error`) dan shared `favorites`. Tidak menyimpan `BuildContext`. |
-| `lib/screens/` | Halaman utama **Course Explorer v2** (`HomeScreen`, `CoursesScreen`, `FavoritesScreen`, `CourseDetailScreen`, `CourseExplorerV2Shell`) serta `StateLabScreen` (Tahap 1–7 & Debugging Tahap 15). |
-| `lib/widgets/` | Komponen UI reusable (`CourseV2Card`, `IdentityBanner`, `ExplorerCourseCard`, `AppDrawer`). |
-| `lib/constants/` | Konstanta identitas mahasiswa dan data fallback. |
-| `lib/pages/` | Arsip halaman praktikum pertemuan sebelumnya (Tahap 1–16). |
+| `lib/config/` | Konfigurasi environment `--dart-define` (`AppConfig`) tanpa secret hardcoded. |
+| `lib/models/` | Model `Course` (`id`, `code`, `title`, `credits`, `status`) dengan `fromJson()` / `toJson()`. |
+| `lib/services/` | Kontrak `CourseDataSource` serta implementasi `CourseApiService`, `CourseSupabaseService`, dan `CourseLocalService`. |
+| `lib/repositories/` | Abstraksi `CourseRepository` yang hanya bergantung pada `CourseDataSource`. |
+| `lib/providers/` | `CourseProvider` (`ChangeNotifier`) untuk CRUD, state `initial`/`loading`/`success`/`empty`/`error`, `isSaving` lock, dan shared `favorites`. |
+| `lib/screens/` | `CourseExplorerV2Shell`, `HomeScreen`, `CoursesScreen`, `FavoritesScreen`, `CourseDetailScreen`, `CourseFormPage`, dan `StateLabScreen`. |
+| `lib/widgets/` | Komponen reusable: `CourseV2Card`, `ErrorView`, `IdentityBanner`, dan `AppDrawer`. |
 
-## Menjalankan Pengujian
+## Catatan Keamanan
+- Tidak ada `service_role` key, password, private key, atau `.env` berisi secret di repository.
+- Validasi UI bukan pengganti validasi & RLS/authorization di sisi backend.
+- Mode default memakai `CourseLocalService` karena project Supabase latihan belum dihubungkan credentialnya.
+
+## Pengujian
 
 ```bash
 flutter analyze

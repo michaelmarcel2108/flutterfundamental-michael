@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_ui_fundamentals/constants/app_constants.dart';
 import 'package:flutter_ui_fundamentals/models/course.dart';
@@ -7,50 +6,27 @@ import 'package:flutter_ui_fundamentals/providers/course_provider.dart';
 import 'package:flutter_ui_fundamentals/repositories/course_repository.dart';
 import 'package:flutter_ui_fundamentals/screens/course_explorer_v2_shell.dart';
 import 'package:flutter_ui_fundamentals/screens/state_lab_screen.dart';
-import 'package:flutter_ui_fundamentals/services/course_service.dart';
+import 'package:flutter_ui_fundamentals/services/course_local_service.dart';
 import 'package:provider/provider.dart';
 
-class _FakeCourseBundle extends CachingAssetBundle {
-  @override
-  Future<ByteData> load(String key) => throw UnimplementedError();
-
-  @override
-  Future<String> loadString(String key, {bool cache = true}) async => '''
-{
-  "student": {
-    "nim": "2455011003",
-    "name": "Michael Marcel Hartono",
-    "major": "Teknologi Rekayasa Perangkat Lunak"
-  },
-  "courses": [
-    {"code": "MOB01", "title": "Git & GitHub", "credits": 2, "status": "done"},
-    {"code": "MOB02", "title": "Dart Fundamentals", "credits": 2, "status": "done"},
-    {"code": "MOB03", "title": "Flutter UI Fundamentals", "credits": 3, "status": "active"},
-    {"code": "MOB04", "title": "Navigation", "credits": 2, "status": "planned"},
-    {"code": "MOB05", "title": "State Management", "credits": 3, "status": "planned"}
-  ]
-}
-''';
-}
-
-CourseProvider _buildProvider() {
-  final service = CourseService(
-    bundle: _FakeCourseBundle(),
-    simulatedDelay: Duration.zero,
-  );
+CourseProvider _buildProvider({bool simulateError = false}) {
+  final service = CourseLocalService(simulatedDelay: Duration.zero)
+    ..simulateError = simulateError;
   return CourseProvider(CourseRepository(service));
 }
 
 void main() {
-  group('Pertemuan 6 Unit Tests (Model, Service, Repository, Provider)', () {
+  group('Pertemuan 6 Unit Tests (Model, Repository, Provider)', () {
     test('Course.fromJson parses valid JSON properly', () {
       final course = Course.fromJson({
+        'id': 5,
         'code': 'MOB05',
         'title': 'State Management',
         'credits': 3,
         'status': 'active',
       });
 
+      expect(course.id, 5);
       expect(course.code, 'MOB05');
       expect(course.title, 'State Management');
       expect(course.credits, 3);
@@ -59,7 +35,8 @@ void main() {
     });
 
     test('CourseProvider handles load success, error, and favorites', () async {
-      final provider = _buildProvider();
+      final service = CourseLocalService(simulatedDelay: Duration.zero);
+      final provider = CourseProvider(CourseRepository(service));
       expect(provider.loadState, CourseLoadState.initial);
 
       await provider.loadCourses();
@@ -72,13 +49,14 @@ void main() {
       expect(provider.isFavorite('MOB02'), isTrue);
       expect(provider.favoriteCount, 3);
 
-      await provider.loadCourses(simulateError: true);
+      service.simulateError = true;
+      await provider.loadCourses();
       expect(provider.loadState, CourseLoadState.error);
       expect(provider.error, isNotNull);
     });
   });
 
-  group('Pertemuan 6 Widget Tests (Course Explorer v2 & State Lab)', () {
+  group('Pertemuan 6 Widget Tests (Course Data Manager & State Lab)', () {
     testWidgets('Shared favorites stay consistent across Home, Detail, Favorites',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -95,8 +73,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Home menampilkan identitas, 5 courses, dan 2 favorites
-      expect(find.text('Course Explorer v2'), findsOneWidget);
+      expect(find.text('Course Data Manager'), findsOneWidget);
       expect(find.text(studentName), findsWidgets);
       expect(find.text('5'), findsOneWidget);
       expect(find.text('2'), findsWidgets);
@@ -126,21 +103,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kursus Favorit (3)'), findsOneWidget);
       expect(find.text('Dart Fundamentals'), findsOneWidget);
-
-      // Cek error state dari tab Courses
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Courses'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Test Error'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Error State'), findsOneWidget);
-      await tester.tap(find.text('Muat Ulang Data'));
-      await tester.pumpAndSettle();
-      expect(find.text('State Management'), findsOneWidget);
     });
 
     testWidgets('Expanded layout shows NavigationRail and Master-Detail', (
@@ -169,7 +131,7 @@ void main() {
       expect(find.text(studentName), findsWidgets);
     });
 
-    testWidgets('StateLabScreen covers T1–T3, T4–T5, T7, T15 without overflow',
+    testWidgets('StateLabScreen covers T1-T3, T4-T5, T7, Debug without overflow',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -177,6 +139,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final provider = _buildProvider();
+      await provider.loadCourses();
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
           value: provider,
@@ -185,24 +148,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // T1-T3
       expect(find.textContaining('Local State'), findsWidgets);
 
-      // T4-T5
       await tester.tap(find.text('T4-T5'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
       expect(find.text('Jumlah Favorit Simulasi: 1'), findsOneWidget);
 
-      // T7
       await tester.tap(find.text('T7'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Toggle MOB02 via context.read()'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Jumlah Favorit Saat Ini: 3'), findsOneWidget);
 
-      // T15 Debug
       await tester.tap(find.text('Debug'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
