@@ -1,17 +1,29 @@
-# flutter_ui_fundamentals
+# Course Explorer v2 — Flutter UI & State Management
 
-A new Flutter project.
+Proyek praktikum Pemrograman Mobile (TRPL Undiksha) oleh **Michael Marcel Hartono (`2455011003`)**.
 
-## Getting Started
+## Arsitektur & Arah Dependency (Pertemuan 6)
 
-This project is a starting point for a Flutter application.
+```text
+Screen / Widget → Provider → Repository → Service / Data Source → JSON Asset
+```
 
-A few resources to get you started if this is your first Flutter project:
+### Tanggung Jawab Setiap Folder (`lib/`)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+| Folder | Tanggung Jawab |
+| :--- | :--- |
+| `lib/models/` | Model data type-safe (`Course`) lengkap dengan `Course.fromJson()`. |
+| `lib/services/` | Akses sumber data (`CourseService` membaca `assets/data/student_data.json` dan `jsonDecode`). Tidak mengimpor widget/UI. |
+| `lib/repositories/` | Abstraksi data (`CourseRepository`) antara Provider dan Service agar sumber data mudah diganti ke REST API/DB lokal. |
+| `lib/providers/` | State holder berbasis `ChangeNotifier` (`CourseProvider`) untuk state async (`initial`/`loading`/`success`/`error`) dan shared `favorites`. Tidak menyimpan `BuildContext`. |
+| `lib/screens/` | Halaman utama **Course Explorer v2** (`HomeScreen`, `CoursesScreen`, `FavoritesScreen`, `CourseDetailScreen`, `CourseExplorerV2Shell`) serta `StateLabScreen` (Tahap 1–7 & Debugging Tahap 15). |
+| `lib/widgets/` | Komponen UI reusable (`CourseV2Card`, `IdentityBanner`, `ExplorerCourseCard`, `AppDrawer`). |
+| `lib/constants/` | Konstanta identitas mahasiswa dan data fallback. |
+| `lib/pages/` | Arsip halaman praktikum pertemuan sebelumnya (Tahap 1–16). |
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Menjalankan Pengujian
+
+```bash
+flutter analyze
+flutter test
+```
