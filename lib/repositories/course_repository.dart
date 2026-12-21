@@ -1,16 +1,19 @@
 import '../models/course.dart';
-import '../services/course_service.dart';
+import '../services/course_data_source.dart';
 
-/// Tahap 10: Repository Pattern
-/// Lapisan abstraksi antara Provider dan Service/Data Source.
-/// Jika sumber data berubah ke REST API/Supabase/DB lokal, cukup ganti Service
-/// atau implementasi Repository tanpa mengubah Provider maupun UI.
+/// Tahap 9: Repository Pattern untuk REST API & Supabase Database.
+/// Tidak bergantung pada `package:http` maupun `supabase_flutter`.
 class CourseRepository {
-  final CourseService service;
+  final CourseDataSource dataSource;
 
-  CourseRepository(this.service);
+  CourseRepository(this.dataSource);
 
-  Future<List<Course>> getCourses({bool simulateError = false}) {
-    return service.loadCourses(simulateError: simulateError);
-  }
+  Future<List<Course>> getCourses() => dataSource.getCourses();
+
+  Future<Course> createCourse(Course course) => dataSource.createCourse(course);
+
+  Future<void> updateCourse(int id, Course course) =>
+      dataSource.updateCourse(id, course);
+
+  Future<void> deleteCourse(int id) => dataSource.deleteCourse(id);
 }

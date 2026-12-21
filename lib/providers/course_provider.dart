@@ -2,17 +2,16 @@ import 'package:flutter/foundation.dart';
 import '../models/course.dart';
 import '../repositories/course_repository.dart';
 
-/// Enum representasi siklus async state (Tahap 11).
-enum CourseLoadState { initial, loading, success, error }
+/// Siklus state asynchronous (Tahap 5): Initial, Loading, Success, Empty, Error.
+enum CourseLoadState { initial, loading, success, empty, error }
 
-/// Tahap 5, 11 & 13: CourseProvider (ChangeNotifier)
-/// Single Source of Truth untuk daftar courses, status async (initial/loading/
-/// success/error), dan shared favorites lintas screen.
+/// CourseProvider (ChangeNotifier) — Single Source of Truth untuk CRUD & Favorites.
 ///
-/// Catatan arsitektur (Tahap 16):
-/// - Tidak menyimpan BuildContext.
-/// - Tidak memanggil rootBundle atau jsonDecode secara langsung.
-/// - Selalu mengakses data melalui CourseRepository.
+/// Catatan arsitektur (Tahap 9 & 16):
+/// - Tidak mengimpor `package:http` maupun `supabase_flutter`.
+/// - Tidak menyimpan `BuildContext`.
+/// - Semua akses data melewati `CourseRepository`.
+/// - Favorites tetap memakai `code` sebagai kunci & dibersihkan saat course dihapus.
 class CourseProvider extends ChangeNotifier {
   final CourseRepository repository;
 
@@ -21,20 +20,22 @@ class CourseProvider extends ChangeNotifier {
   CourseLoadState _loadState = CourseLoadState.initial;
   List<Course> _courses = const [];
   bool _isLoading = false;
+  bool _isSaving = false;
   String? _error;
   bool _isDisposed = false;
 
-  // Seed awal 2 favorit agar sesuai skenario Course Explorer v2 (5 course, 2 favorit)
+  // Seed awal favorit konsisten dengan Course Explorer v2 (Pertemuan 6)
   final Set<String> _favorites = {'MOB01', 'MOB03'};
 
   CourseLoadState get loadState => _loadState;
   List<Course> get courses => List.unmodifiable(_courses);
   bool get isLoading => _isLoading;
+  bool get isSaving => _isSaving;
   String? get error => _error;
   Set<String> get favorites => Set.unmodifiable(_favorites);
 
   int get totalCourses => _courses.length;
-  int get favoriteCount => _favorites.length;
+  int get favoriteCount => favoriteCourses.length;
   int get totalCredits =>
       _courses.fold<int>(0, (sum, course) => sum + course.credits);
 
@@ -52,23 +53,83 @@ class CourseProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
-  Future<void> loadCourses({bool simulateError = false}) async {
+  /// Tahap 2, 5 & 12: GET / SELECT — mengganti isi list, bukan append.
+  Future<void> loadCourses() async {
     _isLoading = true;
     _error = null;
     _loadState = CourseLoadState.loading;
     _safeNotifyListeners();
 
     try {
-      final loaded = await repository.getCourses(simulateError: simulateError);
+      final loaded = await repository.getCourses();
       _courses = loaded;
-      _loadState = CourseLoadState.success;
+      _loadState =
+          loaded.isEmpty ? CourseLoadState.empty : CourseLoadState.success;
     } catch (e) {
-      _error = e.toString().replaceFirst('Exception: ', '');
+      _error = _cleanError(e);
       _loadState = CourseLoadState.error;
     } finally {
       _isLoading = false;
       _safeNotifyListeners();
     }
+  }
+
+  /// Tahap 6 & 13: POST / INSERT dengan guard `isSaving` anti submit ganda.
+  Future<Course> createCourse(Course course) async {
+    if (_isSaving) {
+      throw Exception('Permintaan sedang diproses, mohon tunggu.');
+    }
+    _isSaving = true;
+    _safeNotifyListeners();
+    try {
+      final created = await repository.createCourse(course);
+      await loadCourses();
+      return created;
+    } finally {
+      _isSaving = false;
+      _safeNotifyListeners();
+    }
+  }
+
+  /// Tahap 7 & 14: PUT/PATCH / UPDATE berdasarkan `id`.
+  Future<void> updateCourse(int id, Course course) async {
+    if (_isSaving) {
+      throw Exception('Permintaan sedang diproses, mohon tunggu.');
+    }
+    _isSaving = true;
+    _safeNotifyListeners();
+    try {
+      await repository.updateCourse(id, course);
+      await loadCourses();
+    } finally {
+      _isSaving = false;
+      _safeNotifyListeners();
+    }
+  }
+
+  /// Tahap 8 & 15: DELETE berdasarkan `id` + bersihkan favorites agar tidak yatim.
+  Future<void> deleteCourse(Course course) async {
+    if (course.id == null) {
+      throw Exception('ID course tidak ditemukan.');
+    }
+    if (_isSaving) {
+      throw Exception('Permintaan sedang diproses, mohon tunggu.');
+    }
+    _isSaving = true;
+    _safeNotifyListeners();
+    try {
+      await repository.deleteCourse(course.id!);
+      _favorites.remove(course.code);
+      await loadCourses();
+    } finally {
+      _isSaving = false;
+      _safeNotifyListeners();
+    }
+  }
+
+  String _cleanError(Object error) {
+    final raw = error.toString();
+    return raw.startsWith('Exception: ') ? raw.substring(11) : raw;
   }
 
   void _safeNotifyListeners() {
