@@ -6,14 +6,15 @@
 /// Contoh menjalankan dengan Supabase (jangan gunakan `service_role` key!):
 /// `flutter run --dart-define=DATA_SOURCE=supabase --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=eyJ...`
 ///
-/// Default `DATA_SOURCE=local` memakai `CourseLocalService` (simulasi REST
-/// in-memory) agar aplikasi langsung berjalan dan dapat diuji tanpa credential.
+/// Default `DATA_SOURCE=supabase` memakai `CourseSupabaseService` dengan URL
+/// dan publishable key project latihan (masih dapat di-override via
+/// `--dart-define=DATA_SOURCE=local` atau `api`).
 class AppConfig {
   const AppConfig._();
 
   static const String dataSourceMode = String.fromEnvironment(
     'DATA_SOURCE',
-    defaultValue: 'local',
+    defaultValue: 'supabase',
   );
 
   static const String apiBaseUrl = String.fromEnvironment(
@@ -23,12 +24,12 @@ class AppConfig {
 
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: '',
+    defaultValue: 'https://efmccifkpatfdbtopkyz.supabase.co',
   );
 
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: '',
+    defaultValue: 'sb_publishable_rBMMs7V_PMvmlCNs1T95ow_4DDov1Br',
   );
 
   static bool get hasSupabaseConfig =>
