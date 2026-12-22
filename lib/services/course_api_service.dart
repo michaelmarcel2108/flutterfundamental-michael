@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/course.dart';
 import 'course_data_source.dart';
@@ -44,7 +44,9 @@ class CourseApiService implements CourseDataSource {
       return decoded
           .map((item) => Course.fromJson(item as Map<String, dynamic>))
           .toList();
-    } on SocketException {
+    } on TimeoutException {
+      throw Exception('Waktu koneksi habis (timeout). Periksa jaringan Anda.');
+    } on http.ClientException {
       throw Exception('Tidak ada koneksi internet atau host tidak terjangkau.');
     } on FormatException catch (e) {
       throw Exception('Format JSON tidak valid: ${e.message}');
@@ -68,7 +70,9 @@ class CourseApiService implements CourseDataSource {
       }
 
       throw Exception(_statusMessage('membuat course', response.statusCode));
-    } on SocketException {
+    } on TimeoutException {
+      throw Exception('Waktu koneksi habis saat menyimpan course.');
+    } on http.ClientException {
       throw Exception('Tidak ada koneksi internet saat menyimpan course.');
     }
   }
@@ -87,7 +91,9 @@ class CourseApiService implements CourseDataSource {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(_statusMessage('memperbarui course', response.statusCode));
       }
-    } on SocketException {
+    } on TimeoutException {
+      throw Exception('Waktu koneksi habis saat memperbarui course.');
+    } on http.ClientException {
       throw Exception('Tidak ada koneksi internet saat memperbarui course.');
     }
   }
@@ -102,7 +108,9 @@ class CourseApiService implements CourseDataSource {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception(_statusMessage('menghapus course', response.statusCode));
       }
-    } on SocketException {
+    } on TimeoutException {
+      throw Exception('Waktu koneksi habis saat menghapus course.');
+    } on http.ClientException {
       throw Exception('Tidak ada koneksi internet saat menghapus course.');
     }
   }
