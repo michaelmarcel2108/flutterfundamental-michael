@@ -1,77 +1,64 @@
-# Course Data Manager — Pertemuan 6 & 7
+# FoodFinder — Project UTS Pemrograman Mobile
 
-Proyek praktikum Pemrograman Mobile (TRPL Undiksha) oleh **Michael Marcel Hartono (`2455011003`)**.
+Aplikasi mobile Flutter untuk eksplorasi katalog kuliner menggunakan **REST API TheMealDB** dan penyimpanan daftar kuliner favorit, rating, serta catatan pribadi ke **Supabase PostgreSQL**.
 
-Pengembangan dari **Course Explorer v2 (Pertemuan 6)** menjadi **Course Data Manager (Pertemuan 7)** dengan dukungan CRUD terstruktur, `http` REST API client, `supabase_flutter` database client, dan mode simulasi lokal tanpa credential.
+- **Nama**: Michael Marcel Hartono
+- **NIM**: 2455011003
+- **Kelas**: TRPL
+- **Tema Project UTS**: FoodFinder (Kuliner & Catatan Resep)
+- **Repository GitHub**: https://github.com/michaelmarcel2108/flutterfundamental-michael
 
-## Arsitektur & Arah Dependency
+## Fitur Utama
+1. **Home / Dashboard (`FoodHomeScreen`)**: Ringkasan jumlah katalog API, kuliner tersimpan, wishlist, dan sudah dicoba, pencarian cepat, chip kategori populer, serta rekomendasi kuliner.
+2. **Katalog Kuliner (`FoodCatalogScreen`)**: Mengambil data dari REST API TheMealDB (`GET`), mendukung pencarian kata kunci, filter kategori, `ListView` (layar compact `< 600dp`) dan `GridView` (layar medium/expanded `>= 600dp`), serta loading, empty, dan error + retry state.
+3. **Detail Kuliner (`FoodDetailScreen`)**: Menampilkan foto, nama, kategori, asal negara, daftar bahan, dan instruksi memasak melalui passing data constructor, lengkap dengan tombol simpan/edit favorit.
+4. **Kuliner Tersimpan (`SavedFoodListScreen`)**: Menampilkan daftar kuliner tersimpan dari database Supabase dengan filter status (`Semua`, `Wishlist`, `Sudah Dicoba`).
+5. **Detail Tersimpan (`SavedFoodDetailScreen`)**: Menampilkan rating bintang, status, dan catatan pribadi serta tombol **Edit** dan **Hapus** (dengan `AlertDialog` konfirmasi).
+6. **Form Create / Edit (`SavedFoodFormScreen`)**: Form penyimpanan dan pembaruan catatan kuliner dengan validasi input, pilihan status (`wishlist` / `tried`), rating 1–5 bintang, guard `isSaving` anti-submit ganda, dan `SnackBar` feedback.
+7. **Profil & Info (`FoodProfileScreen`)**: Identitas mahasiswa, informasi REST API, backend database aktif, dan ringkasan arsitektur aplikasi.
 
+## Tech Stack
+- **Flutter & Dart** (Material 3)
+- **State Management**: `provider` (`ChangeNotifier`)
+- **REST API Client**: `http` (`TheMealDB API`: `https://www.themealdb.com/api/json/v1/1`)
+- **Backend & Database**: `supabase_flutter` (PostgreSQL `public.saved_meals` + Row Level Security)
+
+## Struktur Arsitektur
 ```text
-Screen / Widget -> CourseProvider -> CourseRepository -> CourseDataSource
-                                                           ├── CourseLocalService (default offline)
-                                                           ├── CourseApiService (HTTP REST)
-                                                           └── CourseSupabaseService (PostgreSQL Supabase)
+UI (Screens & Reusable Widgets)
+  -> FoodProvider (ChangeNotifier)
+    -> FoodRepository
+      ├── MealApiService (REST API TheMealDB)
+      └── SavedMealDataSource
+            ├── SavedMealSupabaseService (Supabase PostgreSQL)
+            └── SavedMealLocalService (Simulasi in-memory untuk testing)
 ```
 
-Pemilihan sumber data aktif dilakukan **hanya di `lib/main.dart`** melalui `--dart-define=DATA_SOURCE=...`.
+Folder `lib/`:
+- `lib/config/` — Konfigurasi environment `--dart-define` (`AppConfig`).
+- `lib/models/` — Model `Meal`, `MealCategory`, dan `SavedMeal`.
+- `lib/services/` — `MealApiService`, `SavedMealDataSource`, `SavedMealSupabaseService`, `SavedMealLocalService`.
+- `lib/repositories/` — `FoodRepository`.
+- `lib/providers/` — `FoodProvider`.
+- `lib/screens/` — `FoodFinderShell`, `FoodHomeScreen`, `FoodCatalogScreen`, `FoodDetailScreen`, `SavedFoodListScreen`, `SavedFoodDetailScreen`, `SavedFoodFormScreen`, `FoodProfileScreen`.
+- `lib/widgets/` — `MealCard`, `SavedMealCard`, `EmptyStateView`, `ErrorView`, `IdentityBanner`.
 
-## Endpoint REST & Struktur JSON (Tahap 1)
-
-| Method | Endpoint | Status Code | Keterangan |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/courses` | `200 OK` | Membaca daftar seluruh course |
-| `POST` | `/courses` | `201 Created` | Membuat resource course baru |
-| `PUT` | `/courses/{id}` | `200 OK` | Memperbarui resource course berdasarkan `id` |
-| `DELETE` | `/courses/{id}` | `200` / `204` | Menghapus resource course berdasarkan `id` |
-
-Contoh JSON:
-```json
-{
-  "id": 1,
-  "code": "MOB01",
-  "title": "Git & GitHub",
-  "credits": 2,
-  "status": "done"
-}
-```
-
-## Schema Database Supabase (Tahap 11)
-
-SQL lengkap tersedia di [`supabase/schema.sql`](supabase/schema.sql) (tabel `public.courses` dengan kolom `id`, `code`, `title`, `credits`, `status`, `created_at`, `CHECK` constraint status, seed data awal, dan catatan RLS policy untuk lab).
+## Schema Database Supabase
+Jalankan [`supabase/uts_foodfinder_schema.sql`](supabase/uts_foodfinder_schema.sql) di SQL Editor Supabase untuk membuat tabel `public.saved_meals`, seed data awal, dan RLS policy praktikum.
 
 ## Cara Menjalankan
-
 ```bash
-# 1. Default offline / simulasi REST lokal (tanpa credential)
+flutter pub get
+
+# Menjalankan dengan Supabase default (sesuai AppConfig)
 flutter run
 
-# 2. Mode REST API
-flutter run --dart-define=DATA_SOURCE=api --dart-define=API_BASE_URL=https://example.com
-
-# 3. Mode Supabase (JANGAN gunakan service_role key!)
-flutter run --dart-define=DATA_SOURCE=supabase --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=eyJ...
+# Menjalankan dengan mode simulasi lokal (tanpa koneksi Supabase)
+flutter run --dart-define=DATA_SOURCE=local
 ```
 
-## Tanggung Jawab Folder (`lib/`)
-
-| Folder | Tanggung Jawab |
-| :--- | :--- |
-| `lib/config/` | Konfigurasi environment `--dart-define` (`AppConfig`) tanpa secret hardcoded. |
-| `lib/models/` | Model `Course` (`id`, `code`, `title`, `credits`, `status`) dengan `fromJson()` / `toJson()`. |
-| `lib/services/` | Kontrak `CourseDataSource` serta implementasi `CourseApiService`, `CourseSupabaseService`, dan `CourseLocalService`. |
-| `lib/repositories/` | Abstraksi `CourseRepository` yang hanya bergantung pada `CourseDataSource`. |
-| `lib/providers/` | `CourseProvider` (`ChangeNotifier`) untuk CRUD, state `initial`/`loading`/`success`/`empty`/`error`, `isSaving` lock, dan shared `favorites`. |
-| `lib/screens/` | `CourseExplorerV2Shell`, `HomeScreen`, `CoursesScreen`, `FavoritesScreen`, `CourseDetailScreen`, `CourseFormPage`, dan `StateLabScreen`. |
-| `lib/widgets/` | Komponen reusable: `CourseV2Card`, `ErrorView`, `IdentityBanner`, dan `AppDrawer`. |
-
-## Catatan Keamanan
-- Tidak ada `service_role` key, password, private key, atau `.env` berisi secret di repository.
-- Validasi UI bukan pengganti validasi & RLS/authorization di sisi backend.
-- Mode default memakai `CourseLocalService` karena project Supabase latihan belum dihubungkan credentialnya.
-
 ## Pengujian
-
 ```bash
 flutter analyze
-flutter test
+flutter test test/food_finder_test.dart test/widget_test.dart
 ```
